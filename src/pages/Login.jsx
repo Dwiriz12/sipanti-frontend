@@ -1,23 +1,27 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../styles/pages/Login.css'
-import { Users, Lock, Mail, ShieldCheck, Headphones, Eye } from 'lucide-react'
+import { Users, Lock, Mail, ShieldCheck, Headphones, Eye, EyeOff } from 'lucide-react'
+import { login } from '../services/authApi'
 
 function LoginPengurus() {
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [password, setPassword] =
+    useState('')
   const [errors, setErrors] = useState({})
+  const [pesanGagal, setPesanGagal] =
+    useState('')
+  const [mengirim, setMengirim] =
+    useState(false)
+  const [lihatPassword, setLihatPassword] =
+    useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     const newErrors = {}
-
-    if (!email.trim()) {
-      newErrors.email = 'Email atau username wajib diisi'
-    }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -31,11 +35,22 @@ function LoginPengurus() {
       newErrors.password = 'Password wajib diisi'
     }
 
-
     setErrors(newErrors)
+    setPesanGagal('')
 
-    if (Object.keys(newErrors).length === 0) {
+    if (Object.keys(newErrors).length > 0) {
+      return
+    }
+
+    setMengirim(true)
+
+    try {
+      await login(email.trim(), password)
       navigate('/dashboard')
+    } catch (error) {
+      setPesanGagal(error.message)
+    } finally {
+      setMengirim(false)
     }
   }
 
@@ -47,7 +62,8 @@ function LoginPengurus() {
         <div className="login-help">
           <Headphones size={16} />
           <span>Butuh bantuan?</span>
-          <a href="#kontak">Hubungi Kami</a>
+          <a href="#kontak">Hubungi
+            Kami</a>
         </div>
 
         <div className="login-card">
@@ -56,23 +72,26 @@ function LoginPengurus() {
 
             <div className="login-logo">
               <img
+
                 src="/images/logo-panti.png"
                 alt="Logo Panti Asuhan Amal Mulia Qurani"
               />
             </div>
 
             <div className="login-heading">
-              <h1>Selamat Datang Kembali</h1>
+              <h1>Selamat Datang
+                Kembali</h1>
 
               <p>
-                Silakan login untuk melanjutkan
+                Silakan login untuk
+                melanjutkan
                 <br />
-                ke sistem pengelolaan panti.
+                ke sistem pengelolaan
+                panti.
               </p>
             </div>
 
           </div>
-
 
           <form
             className="login-form"
@@ -84,8 +103,11 @@ function LoginPengurus() {
                 Email atau Username
               </label>
 
-              <div className={`input-wrapper ${errors.email ? 'input-error-wrapper' : ''}`}>
-                <div className="input-icon">
+              <div
+                className={`input-wrapper ${errors.email ?
+                  'input-error-wrapper' : ''}`}>
+                <div
+                  className="input-icon">
                   <Mail size={18} />
                 </div>
 
@@ -95,6 +117,7 @@ function LoginPengurus() {
                   placeholder="Masukkan email atau username Anda"
                   value={email}
                   onChange={(e) => {
+
                     setEmail(e.target.value)
 
                     if (errors.email) {
@@ -108,29 +131,32 @@ function LoginPengurus() {
               </div>
 
               {errors.email && (
-                <span className="input-error">
+                <span
+                  className="input-error">
                   {errors.email}
                 </span>
               )}
             </div>
-
 
             <div className="form-group">
               <label htmlFor="password">
                 Password
               </label>
 
-              <div className="input-wrapper">
-                <div className="input-icon">
+              <div
+                className="input-wrapper">
+                <div
+                  className="input-icon">
                   <Lock size={18} />
                 </div>
 
                 <input
-                  type="password"
+                  type={lihatPassword ? 'text' : 'password'}
                   id="password"
                   placeholder="Masukkan password Anda"
                   value={password}
                   onChange={(e) => {
+
                     setPassword(e.target.value)
 
                     if (errors.password) {
@@ -142,11 +168,27 @@ function LoginPengurus() {
                   }}
                 />
 
-                <Eye size={18} className="password-eye" />
+                <button
+                  type="button"
+                  className="password-eye"
+                  onClick={() => setLihatPassword(!lihatPassword)}
+                  aria-label={
+                    lihatPassword
+                      ? 'Sembunyikan password'
+                      : 'Tampilkan password'
+                  }
+                >
+                  {lihatPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
               </div>
 
               {errors.password && (
-                <span className="input-error">
+                <span
+                  className="input-error">
                   {errors.password}
                 </span>
               )}
@@ -155,7 +197,8 @@ function LoginPengurus() {
 
             <div className="login-options">
 
-              <label className="remember-me">
+              <label
+                className="remember-me">
                 <input type="checkbox" />
                 <span>Ingat saya</span>
               </label>
@@ -167,12 +210,21 @@ function LoginPengurus() {
             </div>
 
 
+            {pesanGagal && (
+              <div className="login-alert">
+                {pesanGagal}
+              </div>
+            )}
+
+
             <button
               type="submit"
               className="login-submit"
+              disabled={mengirim}
             >
               <Users size={18} />
-              <span>Login</span>
+              <span>{mengirim ?
+                'Memproses...' : 'Login'}</span>
             </button>
 
           </form>
@@ -186,8 +238,10 @@ function LoginPengurus() {
             <div>
               <strong>Login Aman</strong>
               <p>
-                Data login hanya dapat diakses oleh
-                pengurus yang memiliki izin.
+                Data login hanya dapat
+                diakses oleh
+                pengurus yang memiliki
+                izin.
               </p>
             </div>
           </div>
@@ -203,7 +257,8 @@ function LoginPengurus() {
 
 
         <p className="login-copy">
-          © 2026 Panti Asuhan Amal Mulia Qurani. Semua hak dilindungi.
+          © 2026 Panti Asuhan Amal Mulia
+          Qurani. Semua hak dilindungi.
         </p>
 
       </div>
