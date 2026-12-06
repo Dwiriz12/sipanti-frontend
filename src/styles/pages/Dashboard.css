@@ -146,6 +146,7 @@
 
 .dashboard-card {
   box-sizing: border-box;
+  min-width: 0;
   background: #ffffff;
   border: 1px solid #e4ecea;
   border-radius: 14px;
@@ -289,6 +290,14 @@
   font-size: 8px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.chart-values span:first-child {
+  transform: translateX(0);
+}
+
+.chart-values span:last-child {
+  transform: translateX(-100%);
 }
 
 .chart-months {
@@ -660,11 +669,11 @@
 }
 
 
-@media (max-width: 850px) {
+@media (max-width: 900px) {
 
   .dashboard-main {
-    margin-left: 0;
-    padding: 25px 20px 0;
+    margin-left: 220px;
+    padding: 26px 22px 0;
   }
 
   .dashboard-header {
@@ -682,6 +691,15 @@
 
   .dashboard-bottom-grid .dashboard-card:last-child {
     grid-column: auto;
+  }
+
+}
+
+@media (max-width: 700px) {
+
+  .dashboard-main {
+    margin-left: 70px;
+    padding: 22px 18px 0;
   }
 
 }
@@ -802,6 +820,15 @@
 
   .announcement-item {
     padding: 9px;
+  }
+
+}
+
+
+@media (max-width: 480px) {
+
+  .chart-values {
+    display: none;
   }
 
 }
