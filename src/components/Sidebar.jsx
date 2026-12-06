@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, Users, LogOut } from 'lucide-react'
 import ConfirmDialog from './ConfirmDialog'
 import { useToast } from './toastContext'
+import { hapusToken } from '../services/auth'
 import '../styles/components/Sidebar.css'
 
 function Sidebar() {
@@ -16,6 +17,7 @@ function Sidebar() {
 
   const konfirmasiLogout = () => {
     setBukaKonfirmasi(false)
+    hapusToken()
     toast.sukses('Anda berhasil keluar dari sistem.')
     navigate('/login')
   }

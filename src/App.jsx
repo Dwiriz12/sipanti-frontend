@@ -8,6 +8,8 @@ import DetailAnak from './pages/DetailAnak'
 import TambahAnak from './pages/TambahAnak'
 import EditAnak from './pages/EditAnak'
 import { ToastProvider } from './components/ToastProvider'
+import ProtectedRoute from './components/ProtectedRoute'
+import { pantauAuth, sudahLogin } from './services/auth'
 import {
   ambilDaftarAnak,
   tambahAnak as tambahAnakApi,
@@ -17,12 +19,30 @@ import {
 
 function App() {
   const [daftarAnak, setDaftarAnak] = useState([])
-  const [memuat, setMemuat] = useState(true)
+  const [memuat, setMemuat] = useState(sudahLogin())
   const [pesanError, setPesanError] = useState('')
   const [percobaan, setPercobaan] = useState(0)
 
   useEffect(() => {
+    return pantauAuth(() => {
+      setDaftarAnak([])
+      setPesanError('')
+
+      if (sudahLogin()) {
+        setMemuat(true)
+        setPercobaan((sebelumnya) => sebelumnya + 1)
+      } else {
+        setMemuat(false)
+      }
+    })
+  }, [])
+
+  useEffect(() => {
     let dibatalkan = false
+
+    if (!sudahLogin()) {
+      return
+    }
 
     ambilDaftarAnak()
       .then((data) => {
@@ -88,44 +108,61 @@ function App() {
         <Routes>
           <Route path="/" element={<Homepage />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/data-anak"
             element={
-              <DataAnak
-                daftarAnak={daftarAnak}
-                onHapus={hapusAnak}
-                memuat={memuat}
-                pesanError={pesanError}
-                onMuatUlang={muatUlang}
-              />
+              <ProtectedRoute>
+                <DataAnak
+                  daftarAnak={daftarAnak}
+                  onHapus={hapusAnak}
+                  memuat={memuat}
+                  pesanError={pesanError}
+                  onMuatUlang={muatUlang}
+                />
+              </ProtectedRoute>
             }
           />
           <Route
             path="/data-anak/:id"
             element={
-              <DetailAnak
-                daftarAnak={daftarAnak}
-                memuat={memuat}
-                pesanError={pesanError}
-                onMuatUlang={muatUlang}
-              />
+              <ProtectedRoute>
+                <DetailAnak
+                  daftarAnak={daftarAnak}
+                  memuat={memuat}
+                  pesanError={pesanError}
+                  onMuatUlang={muatUlang}
+                />
+              </ProtectedRoute>
             }
           />
           <Route
             path="/tambah-anak"
-            element={<TambahAnak onTambah={tambahAnak} />}
+            element={
+              <ProtectedRoute>
+                <TambahAnak onTambah={tambahAnak} />
+              </ProtectedRoute>
+            }
           />
           <Route
             path="/edit-anak/:id"
             element={
-              <EditAnak
-                daftarAnak={daftarAnak}
-                onUpdate={updateAnak}
-                memuat={memuat}
-                pesanError={pesanError}
-                onMuatUlang={muatUlang}
-              />
+              <ProtectedRoute>
+                <EditAnak
+                  daftarAnak={daftarAnak}
+                  onUpdate={updateAnak}
+                  memuat={memuat}
+                  pesanError={pesanError}
+                  onMuatUlang={muatUlang}
+                />
+              </ProtectedRoute>
             }
           />
         </Routes>
