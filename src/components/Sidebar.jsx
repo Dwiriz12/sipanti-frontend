@@ -30,7 +30,7 @@ function Sidebar() {
         <div className="sidebar-brand">
           <div className="sidebar-logo">
             <img
-              src="/images/logo-panti.png"
+              src="/images/logo-panti.webp"
               alt="Logo Panti Asuhan Amal Mulia Qurani"
             />
           </div>

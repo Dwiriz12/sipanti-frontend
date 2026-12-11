@@ -16,7 +16,7 @@ const NAMA_BULAN = [
 export function formatTanggal(tanggal) {
   if (!tanggal) return '-'
 
-  const [tahun, bulan, hari] = tanggal.split('-')
+  const [tahun, bulan, hari] = String(tanggal).slice(0, 10).split('-')
   const namaBulan = NAMA_BULAN[Number(bulan) - 1]
 
   if (!tahun || !namaBulan || !hari) return tanggal

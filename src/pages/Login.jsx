@@ -73,7 +73,7 @@ function LoginPengurus() {
             <div className="login-logo">
               <img
 
-                src="/images/logo-panti.png"
+                src="/images/logo-panti.webp"
                 alt="Logo Panti Asuhan Amal Mulia Qurani"
               />
             </div>

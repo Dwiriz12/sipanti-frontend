@@ -35,8 +35,10 @@ function Homepage() {
 
           <div className="hero-image">
             <img
-              src="/images/foto-anak-asuh.jpeg"
+              src="/images/foto-anak-asuh.webp"
               alt="Panti Asuhan Amal Mulia Qurani"
+              width="1156"
+              height="867"
             />
           </div>
 
