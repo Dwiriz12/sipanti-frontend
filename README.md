@@ -63,70 +63,53 @@ Catatan: tambah, edit, dan hapus masih mengubah state di aplikasi, jadi perubaha
 
 ## Week 12 — Testing dan Optimisasi Performa
 
-Di week ini ada dua pekerjaan: menulis unit test, dan membuat aplikasi lebih cepat dibuka. Dua-duanya hanya di sisi frontend.
+Pada week ini diterapkan unit test memakai Vitest dan dua optimasi performa pada frontend.
 
-- **Testing** — mengecek 3 fungsi otomatis pakai Vitest, total 10 test, semuanya lulus.
-- **Optimisasi** — mengecilkan gambar dan memecah JavaScript. Skor performa mobile naik dari **84 ke 94**.
+### Fungsi yang diuji
 
----
+Ada tiga fungsi murni (bukan komponen visual) di `src/data/anakAsuh.js` yang dipilih karena punya logika penting dan dipakai banyak halaman.
 
-### Bagian 1 — Unit Test
+| Fungsi | Yang seharusnya terjadi | Yang tidak boleh terjadi |
+|---|---|---|
+| `formatTanggal(tanggal)` | `'2024-03-07'` menjadi `'7 Maret 2024'`; tanggal kosong mengembalikan `'-'` | tidak boleh melempar error; tidak boleh menghasilkan `'undefined'`, `'NaN'`, atau `'1 undefined 2024'` |
+| `hitungUsia(tanggalLahir)` | `'2010-05-01'` saat tanggal sistem 2026-12-07 menghasilkan `'16 Tahun'` | tidak boleh menghasilkan usia negatif; tanggal lahir di masa depan atau tidak valid tidak boleh jadi angka aneh |
+| `buatIdAnak(daftar)` | daftar kosong menghasilkan `'AA-2026-001'`; id terakhir `AA-2026-007` dilanjutkan jadi `'AA-2026-008'` | tidak boleh membuat nomor duplikat; id rusak seperti `'abc'` atau `null` tidak boleh menghasilkan `NaN` |
 
-**Apa itu unit test?** Kode yang tugasnya mengecek fungsi kita secara otomatis. Jadi kalau nanti fungsi diubah dan rusak, test langsung gagal sebelum aplikasi dipakai pengguna. Ini juga jadi pengaman waktu kita melakukan optimisasi di Bagian 2.
-
-**Fungsi yang dipilih**
-
-Ada tiga fungsi di `src/data/anakAsuh.js`. Ketiganya dipilih karena fungsi murni, artinya cuma menerima input lalu mengembalikan hasil, tanpa menampilkan apa pun ke layar. Jadi gampang dites dan hasilnya pasti.
-
-| Fungsi | Gunanya di aplikasi | Harus terjadi | Tidak boleh terjadi |
-|---|---|---|---|
-| `formatTanggal` | Mengubah tanggal `2024-03-07` jadi `7 Maret 2024` untuk ditampilkan | `'2024-03-07'` jadi `'7 Maret 2024'`; tanggal kosong jadi `'-'` | Tidak boleh error; hasilnya tidak boleh `undefined`, `NaN`, atau `1 undefined 2024` |
-| `hitungUsia` | Menghitung umur anak dari tanggal lahir | `'2010-05-01'` saat sekarang 2026-12-07 jadi `'16 Tahun'` | Tidak boleh menghasilkan umur minus; tanggal ngawur tidak boleh jadi angka aneh |
-| `buatIdAnak` | Membuat id baru seperti `AA-2026-008` | Daftar kosong jadi `'AA-2026-001'`; id terakhir 007 jadi `'AA-2026-008'` | Tidak boleh ada nomor dobel; id rusak seperti `'abc'` tidak boleh jadi `NaN` |
-
-**Cara menjalankan**
+### Cara menjalankan test
 
 ```bash
 npm test
 ```
 
-File test-nya ada di `src/data/anakAsuh.test.js`.
+Konfigurasi ada di `package.json` (script `test` dan `test:watch`). File test ada di `src/data/anakAsuh.test.js`.
 
-Setiap test ditulis dengan pola **Arrange – Act – Assert**, artinya: siapkan datanya, panggil fungsinya, lalu cek hasilnya. Khusus `hitungUsia` dan `buatIdAnak`, tanggal "hari ini" dikunci dulu pakai `vi.setSystemTime()` supaya hasilnya tetap sama walaupun dijalankan tahun depan.
+Setiap test memakai pola Arrange-Act-Assert. Karena `hitungUsia` dan `buatIdAnak` membaca tanggal hari ini, test memakai `vi.useFakeTimers()` dan `vi.setSystemTime()` supaya hasilnya tetap sama kapan pun dijalankan.
 
-**Hasil test**
+### Hasil test
 
-Semua lulus, 10 test:
+Sepuluh test lulus (`Test Files 1 passed`, `Tests 10 passed`):
 
 - `formatTanggal` — 4 test
 - `hitungUsia` — 3 test
 - `buatIdAnak` — 3 test
 
-Screenshot hasilnya: `docs/ss/week 12/05-unit-test-hijau.png`
+Screenshot hasil test ada di `docs/ss/week 12/05-unit-test-hijau.png`.
 
-**Bug yang ketemu gara-gara testing ini**
+### Bug yang ditemukan saat testing
 
-Awalnya test cuma 9 dan semuanya hijau. Tapi waktu halaman Data Anak dibuka, tanggal masuk anak tampil aneh: **"Masuk: NaN September 2025"**.
+Test awalnya berjumlah sembilan dan semuanya hijau. Tapi saat halaman data anak dijalankan, kartu anak menampilkan `"Masuk: NaN September 2025"`.
 
-Ternyata backend mengirim tanggal lengkap dengan jam, contohnya `"2025-09-09T00:00:00.000Z"`. Sedangkan `formatTanggal` cuma memotong di tanda `-`, jadi bagian `09T00:00:00.000Z` dianggap angka dan hasilnya `NaN`.
+Penyebabnya, backend mengirim tanggal dalam format ISO datetime (`"2025-09-09T00:00:00.000Z"`), sedangkan `formatTanggal` hanya memotong berdasarkan tanda `-`. Akibatnya `Number("09T00:00:00.000Z")` menghasilkan `NaN`.
 
-Perbaikannya: ambil dulu 10 karakter pertama (jadi `2025-09-09`), baru dipecah. Setelah itu ditambah 1 test baru untuk kasus ini, jadi totalnya 10 test.
+Perbaikannya, string tanggal dipotong dulu 10 karakter sebelum dipecah, sehingga format `YYYY-MM-DD` maupun ISO datetime sama-sama terbaca. Setelah itu ditambahkan satu test baru untuk kasus ini, jadi totalnya menjadi sepuluh test.
 
----
+### Audit performa sebelum optimisasi
 
-### Bagian 2 — Optimisasi Performa
-
-**Cara mengukur**
-
-Pakai Chrome DevTools → tab **Lighthouse** → mode Navigation → kategori Performance, di halaman utama `/`.
-
-Aplikasi dijalankan dari hasil build (`npm run build` lalu `npm run preview`), bukan dari `npm run dev`. Alasannya supaya yang diukur sama dengan yang nanti diterima pengguna. Kalau diukur dari dev server, hasilnya tidak akurat karena masih ada hot reload.
-
-**Hasil sebelum optimisasi**
+Audit dilakukan di Chrome DevTools tab Lighthouse, mode Navigation, kategori Performance, pada halaman utama `/` yang dijalankan lewat `npm run build` lalu `npm run preview`.
 
 | Metrik | Mobile | Desktop |
 |---|---|---|
-| **Performance** | **84** | **99** |
+| Performance | 84 | 99 |
 | Accessibility | 93 | 93 |
 | Best Practices | 100 | 100 |
 | SEO | 83 | 83 |
@@ -136,23 +119,19 @@ Aplikasi dijalankan dari hasil build (`npm run build` lalu `npm run preview`), b
 | Cumulative Layout Shift | 0 | 0 |
 | Speed Index | 1.4 s | 0.4 s |
 
-Yang paling bermasalah adalah **LCP (Largest Contentful Paint)** di mobile: **4.3 detik**. LCP itu waktu sampai elemen terbesar di halaman muncul. Batas yang dianggap bagus adalah 2.5 detik, jadi ini masih merah.
+Masalah utamanya ada di LCP mobile 4.3 s, jauh di atas batas baik 2.5 s. Rekomendasi teratas dari Lighthouse:
 
-Artinya: gambar besar di halaman terlalu lama muncul, terutama di HP dengan internet lambat.
+1. Improve image delivery — estimasi hemat 426 KiB
+2. Reduce unused JavaScript — estimasi hemat 55 KiB
+3. Avoid long main-thread tasks — ditemukan 3 long task
 
-Rekomendasi teratas dari Lighthouse:
+Screenshot skor sebelum ada di `docs/ss/week 12/01-lighthouse-sebelum-mobile.png` dan `02-lighthouse-sebelum-desktop.png`.
 
-1. **Improve image delivery** — bisa hemat sekitar 426 KiB
-2. **Reduce unused JavaScript** — bisa hemat sekitar 55 KiB
-3. **Avoid long main-thread tasks** — ada 3 long task
+### Optimisasi yang diterapkan
 
-Screenshot skor sebelum: `docs/ss/week 12/01-lighthouse-sebelum-mobile.png` dan `02-lighthouse-sebelum-desktop.png`
+#### 1. Optimisasi gambar
 
----
-
-#### Optimisasi 1 — Gambar dikecilkan
-
-Lima gambar diubah ke format **WebP** (format gambar modern yang ukurannya lebih kecil) dan diperkecil sesuai ukuran tampilannya. Prosesnya pakai script `scripts/optimasi-gambar.py`.
+Lima gambar dikonversi ke WebP dan diperkecil sesuai ukuran tampilannya memakai `scripts/optimasi-gambar.py` (butuh Pillow).
 
 | Gambar | Sebelum | Sesudah |
 |---|---|---|
@@ -162,46 +141,40 @@ Lima gambar diubah ke format **WebP** (format gambar modern yang ukurannya lebih
 | `dina-april.png` | 1898.5 KB | 10.6 KB |
 | `farendra-alfiansyah.png` | 933.6 KB | 7.2 KB |
 
-Contoh yang paling kelihatan: **logo 423 KB padahal di header cuma tampil kecil**. Setelah jadi WebP tinggal 10.5 KB.
+Selain itu, gambar hero di homepage diberi atribut `width` dan `height` supaya browser tahu ukurannya sebelum gambar selesai diunduh, sehingga tata letak tidak bergeser.
 
-Selain itu, gambar hero di homepage dikasih `width` dan `height`. Tujuannya supaya browser sudah tahu ukuran gambarnya sebelum gambar selesai diunduh, jadi teks di bawahnya tidak "melompat" saat gambar muncul.
+Sengaja tidak memakai `loading="lazy"` pada gambar hero, karena gambar tersebut justru elemen LCP dan menundanya akan memperlambat pemuatan.
 
-Ada satu hal yang sengaja **tidak** dipakai: `loading="lazy"` pada gambar hero. Walaupun biasanya lazy loading itu bagus, untuk gambar hero justru bikin lambat, karena gambar itulah yang jadi LCP. Kalau ditunda, LCP malah makin buruk.
+#### 2. Code splitting
 
-#### Optimisasi 2 — JavaScript dipecah (code splitting)
-
-Sebelumnya semua halaman digabung jadi **satu file JavaScript 327 KB**. Jadi waktu orang membuka homepage, mereka ikut mengunduh kode untuk Dashboard, Data Anak, dan form — padahal belum tentu halaman itu dibuka.
-
-Sekarang halaman Dashboard, Data Anak, Detail Anak, Tambah Anak, dan Edit Anak baru diambil **saat halamannya dibuka** (`React.lazy` + `Suspense`). Homepage dan Login tetap dimuat langsung supaya tidak lambat.
+Di `src/App.jsx`, halaman Dashboard, Data Anak, Detail Anak, Tambah Anak, dan Edit Anak diubah menjadi `React.lazy` dan dibungkus `<Suspense>`. Halaman Homepage dan Login tetap diimpor biasa supaya LCP tidak mundur.
 
 Hasil build:
 
-- Sebelum: 1 file JavaScript **327.24 KB** (gzip 99.27 KB)
-- Sesudah: file utama **281.18 KB** (gzip 89.16 KB), sisanya jadi file-file kecil per halaman
+- Sebelum: satu file JavaScript 327.24 KB (gzip 99.27 KB)
+- Sesudah: file utama 281.18 KB (gzip 89.16 KB), ditambah chunk terpisah per halaman yang baru diunduh saat halamannya dibuka
 
----
-
-### Hasil sesudah optimisasi
+### Audit performa sesudah optimisasi
 
 | Metrik | Mobile sebelum | Mobile sesudah | Desktop sebelum | Desktop sesudah |
 |---|---|---|---|---|
-| **Performance** | **84** | **94** | **99** | **100** |
+| Performance | 84 | 94 | 99 | 100 |
 | First Contentful Paint | 1.4 s | 1.5 s | 0.4 s | 0.4 s |
-| Largest Contentful Paint | 4.3 s | **2.4 s** | 0.9 s | **0.5 s** |
+| Largest Contentful Paint | 4.3 s | 2.4 s | 0.9 s | 0.5 s |
 | Total Blocking Time | 170 ms | 200 ms | 0 ms | 0 ms |
 | Cumulative Layout Shift | 0 | 0 | 0 | 0 |
 | Speed Index | 1.4 s | 1.5 s | 0.4 s | 1.1 s |
 
-Screenshot skor sesudah: `docs/ss/week 12/07-lighthouse-sesudah-mobile.png` dan `08-lighthouse-sesudah-desktop.png`
+Screenshot skor sesudah ada di `docs/ss/week 12/07-lighthouse-sesudah-mobile.png` dan `08-lighthouse-sesudah-desktop.png`.
 
-### Kenapa skornya bisa naik
+### Kenapa perubahannya berdampak
 
-- **LCP mobile dari 4.3 detik jadi 2.4 detik.** Penyebabnya gambar logo yang tadinya 423 KB. Setelah jadi WebP 10.5 KB, browser jauh lebih cepat selesai mengunduh elemen terbesar di halaman. Sekarang sudah masuk batas bagus (di bawah 2.5 detik).
-- **JavaScript awal dari 327 KB jadi 281 KB.** Homepage tidak lagi ikut mengunduh kode halaman lain, jadi lebih ringan di awal.
-- **CLS tetap 0** karena gambar hero sudah punya ukuran yang jelas, jadi tata letak tidak bergeser.
-- **Desktop cuma naik dari 99 ke 100.** Di desktop gambar 90 KB memang sudah muncul hampir seketika, jadi tidak banyak yang bisa diperbaiki lagi.
+- **LCP mobile turun dari 4.3 s ke 2.4 s.** Penyebab utamanya gambar logo berukuran 423 KB yang tampil kecil di header. Setelah dikonversi ke WebP dan diperkecil, ukurannya tinggal 10.5 KB. Karena browser lebih cepat selesai mengunduh elemen terbesar, LCP ikut turun dan melewati batas baik 2.5 s.
+- **Ukuran JavaScript awal turun dari 327 KB ke 281 KB.** Sebelumnya semua halaman dibundel jadi satu, jadi halaman homepage ikut mengunduh kode Dashboard, Data Anak, dan form. Setelah dipecah, kode halaman lain baru diambil saat halaman itu dibuka.
+- **CLS tetap 0** karena atribut `width` dan `height` pada gambar hero menjaga ruangnya sejak awal.
+- **Skor desktop hanya naik 99 ke 100** karena di desktop gambar 90 KB memang sudah selesai dimuat hampir seketika, jadi ruang perbaikan tinggal sedikit.
 
-Catatan: angka TBT dan Speed Index bisa beda sedikit tiap kali dijalankan. Itu normal, karena Lighthouse cuma memberi estimasi dan memakai simulasi jaringan lambat.
+Catatan: nilai TBT dan Speed Index bisa berbeda beberapa milidetik antar run, karena Lighthouse memakai estimasi dan throttling simulasi.
 
 ## Screenshot
 

@@ -14,7 +14,6 @@ function Header() {
               alt="Logo Panti Asuhan Amal Mulia Qurani"
             />
           </div>
-
         </div>
 
         <nav className="nav-menu">
