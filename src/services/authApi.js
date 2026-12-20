@@ -1,7 +1,8 @@
 import { simpanToken } from './auth'
+// URL API dari env, gak hardcode lagi
+import { API_URL } from '../lib/api'
 
-const URL_LOGIN =
-    'http://localhost:3000/auth/login'
+const URL_LOGIN = `${API_URL}/auth/login`
 
 function ambilPesan(data, bawaan) {
     if (!data || !data.message) {

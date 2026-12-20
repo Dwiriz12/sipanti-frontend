@@ -1,7 +1,8 @@
 import { ambilToken, hapusToken } from './auth'
+// URL API dari env, gak hardcode lagi
+import { API_URL } from '../lib/api'
 
-const URL_ANAK_ASUH =
-  'http://localhost:3000/anak-asuh'
+const URL_ANAK_ASUH = `${API_URL}/anak-asuh`
 
 function header(tambahan = {}) {
   const token = ambilToken()
