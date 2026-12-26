@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, UploadCloud, FileText, X } from 'lucide-react'
-import { hitungUsia, OPSI_STATUS_PENDIDIKAN, statusPendidikanAnak } from '../data/anakAsuh'
+import { Plus, UploadCloud, FileText, X, Sparkles } from 'lucide-react'
+import { formatTanggal, hitungUsia, OPSI_STATUS_PENDIDIKAN, statusPendidikanAnak } from '../data/anakAsuh'
+import { buatDrafAnakAi } from '../services/aiApi'
 import '../styles/components/FormAnak.css'
 
 const DOKUMEN_AWAL = [
@@ -53,6 +54,28 @@ const FIELD_WAJIB = [
 const OPSI_KELAS = Array.from({ length: 12 }, (_, index) => String(index + 1))
 const OPSI_SEMESTER = Array.from({ length: 14 }, (_, index) => String(index + 1))
 
+const LABEL_DRAF_AI = [
+  ['nama', 'Nama'],
+  ['jenisKelamin', 'Jenis Kelamin'],
+  ['tempatLahir', 'Tempat Lahir'],
+  ['tanggalLahir', 'Tanggal Lahir'],
+  ['status', 'Status'],
+  ['statusPendidikan', 'Status Pendidikan'],
+  ['sekolah', 'Sekolah/Kampus'],
+  ['kelas', 'Kelas'],
+  ['semester', 'Semester'],
+  ['tahunMasuk', 'Tahun Masuk'],
+  ['tahunLulus', 'Tahun Lulus'],
+  ['golonganDarah', 'Golongan Darah'],
+  ['riwayatPenyakit', 'Riwayat Penyakit'],
+  ['alergi', 'Alergi'],
+  ['tanggalMasukPanti', 'Tanggal Masuk Panti'],
+  ['asalDaerah', 'Asal Daerah'],
+  ['namaWali', 'Nama Wali'],
+  ['teleponWali', 'No. Telepon Wali'],
+  ['keterangan', 'Keterangan']
+]
+
 function Field({ label, wajib, catatan, lebar, children }) {
   return (
     <label className={`form-field${lebar ? ' form-field-lebar' : ''}`}>
@@ -66,7 +89,7 @@ function Field({ label, wajib, catatan, lebar, children }) {
   )
 }
 
-function FormAnak({ initialData, onSubmit, labelTombol = 'Tambah Anak' }) {
+function FormAnak({ initialData, onSubmit, labelTombol = 'Tambah Anak', tampilAi = false }) {
   const navigate = useNavigate()
   const [form, setForm] = useState(() => {
     const awal = {
@@ -84,6 +107,60 @@ function FormAnak({ initialData, onSubmit, labelTombol = 'Tambah Anak' }) {
     }
   })
   const [pesan, setPesan] = useState('')
+  const [teksAi, setTeksAi] = useState('')
+  const [memuatAi, setMemuatAi] = useState(false)
+  const [errorAi, setErrorAi] = useState('')
+  const [peringatanAi, setPeringatanAi] = useState('')
+  const [infoAi, setInfoAi] = useState('')
+  const [draftAi, setDraftAi] = useState(null)
+
+  async function handleBuatDrafAi() {
+    const teks = teksAi.trim()
+
+    if (teks.length < 10) {
+      setErrorAi('Tulis deskripsi anak asuh minimal 10 karakter.')
+      return
+    }
+
+    setMemuatAi(true)
+    setErrorAi('')
+    setPeringatanAi('')
+    setInfoAi('')
+    setDraftAi(null)
+
+    try {
+      const hasil = await buatDrafAnakAi(teks)
+      setDraftAi(hasil.draft)
+      setPeringatanAi(hasil.peringatan ?? '')
+    } catch (error) {
+      setErrorAi(error.message)
+    } finally {
+      setMemuatAi(false)
+    }
+  }
+
+  function terapkanDrafAi() {
+    if (!draftAi) return
+
+    setForm((sebelumnya) => {
+      const berikutnya = { ...sebelumnya }
+
+      Object.keys(FORM_KOSONG).forEach((kunci) => {
+        const nilai = draftAi[kunci]
+
+        if (nilai === null || nilai === undefined || nilai === '') return
+
+        berikutnya[kunci] = nilai
+      })
+
+      berikutnya.usia = hitungUsia(berikutnya.tanggalLahir)
+      return berikutnya
+    })
+
+    setDraftAi(null)
+    setPeringatanAi('')
+    setInfoAi('Draf AI sudah dimasukkan ke form. Periksa dan lengkapi dulu, lalu tekan tombol simpan untuk menyimpan ke database.')
+  }
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -234,9 +311,102 @@ function FormAnak({ initialData, onSubmit, labelTombol = 'Tambah Anak' }) {
     onSubmit(form)
   }
 
+  const ringkasanDraf = draftAi
+    ? LABEL_DRAF_AI.map(([kunci, label]) => {
+        const mentah = draftAi[kunci]
+
+        if (mentah === null || mentah === undefined || mentah === '') return null
+
+        const nilai =
+          kunci === 'tanggalLahir' || kunci === 'tanggalMasukPanti'
+            ? formatTanggal(mentah)
+            : mentah
+
+        return { label, nilai }
+      }).filter(Boolean)
+    : []
+
   return (
     <form className="form-anak" onSubmit={handleSubmit} noValidate>
       {pesan && <p className="form-pesan">{pesan}</p>}
+
+      {tampilAi && (
+        <fieldset className="form-section form-ai">
+          <legend>Isi Cepat dengan AI</legend>
+
+          <p className="form-ai-bantuan">
+            Tempel catatan atau deskripsi anak asuh, lalu buat draf isian otomatis.
+            Draf tidak langsung disimpan — periksa dan ubah dulu sebelum menekan
+            tombol simpan.
+          </p>
+
+          <textarea
+            className="form-ai-teks"
+            value={teksAi}
+            onChange={(event) => setTeksAi(event.target.value)}
+            rows={4}
+            maxLength={2000}
+            placeholder="Contoh: Ahmad Fauzan, laki-laki, lahir di Bandung 12 Mei 2015, sekolah SD kelas 4, ..."
+          />
+
+          <div className="form-ai-aksi">
+            <button
+              type="button"
+              className="tombol-ai"
+              onClick={handleBuatDrafAi}
+              disabled={memuatAi}
+            >
+              <Sparkles size={16} />
+              {memuatAi ? 'Membuat draf...' : 'Buat Draf dengan AI'}
+            </button>
+            <span className="form-ai-hitung">{teksAi.length}/2000 karakter</span>
+          </div>
+
+          {errorAi && <p className="form-ai-error">{errorAi}</p>}
+          {peringatanAi && <p className="form-ai-peringatan">{peringatanAi}</p>}
+          {infoAi && <p className="form-ai-sukses">{infoAi}</p>}
+
+          {draftAi && (
+            <div className="form-ai-draf">
+              <strong>Draf dari AI — belum disimpan</strong>
+
+              {ringkasanDraf.length > 0 ? (
+                <ul className="form-ai-daftar">
+                  {ringkasanDraf.map((item) => (
+                    <li key={item.label}>
+                      <span>{item.label}</span>
+                      <strong>{item.nilai}</strong>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="form-ai-kosong">
+                  Tidak ada data yang bisa diekstrak. Coba tulis catatan yang lebih
+                  lengkap.
+                </p>
+              )}
+
+              <div className="form-ai-draf-aksi">
+                <button
+                  type="button"
+                  className="tombol-ai"
+                  onClick={terapkanDrafAi}
+                  disabled={ringkasanDraf.length === 0}
+                >
+                  Terapkan ke Form
+                </button>
+                <button
+                  type="button"
+                  className="tombol-ai-batal"
+                  onClick={() => setDraftAi(null)}
+                >
+                  Buang Draf
+                </button>
+              </div>
+            </div>
+          )}
+        </fieldset>
+      )}
 
       <fieldset className="form-section">
         <legend>Foto Anak Asuh</legend>

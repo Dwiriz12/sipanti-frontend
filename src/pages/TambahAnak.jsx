@@ -21,7 +21,7 @@ function TambahAnak({ onTambah }) {
         subjudul="Tambah data anak asuh baru"
       />
 
-      <FormAnak onSubmit={handleSubmit} labelTombol="Tambah Anak" />
+      <FormAnak onSubmit={handleSubmit} labelTombol="Tambah Anak" tampilAi />
     </PageShell>
   )
 }
