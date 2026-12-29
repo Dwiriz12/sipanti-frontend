@@ -176,6 +176,14 @@ Screenshot skor sesudah ada di `docs/ss/week 12/07-lighthouse-sesudah-mobile.png
 
 Catatan: nilai TBT dan Speed Index bisa berbeda beberapa milidetik antar run, karena Lighthouse memakai estimasi dan throttling simulasi.
 
+## Week 13 — Integrasi AI dengan Human-in-the-Loop
+
+Pada week 13 ditambahkan panel Isi Cepat dengan AI di halaman Tambah Anak Asuh. Pengguna mengisi catatan anak asuh, lalu backend memanggil Groq dan mengembalikan draf data form. Draf tidak langsung disimpan: pengguna harus menekan Terapkan ke Form, memeriksa dan mengedit data, lalu menekan Tambah Anak untuk menyimpan.
+
+Service pemanggil endpoint ada di `src/services/aiApi.js` dan hanya mengirim token JWT pengguna. API key AI tetap disimpan di `.env` backend.
+
+Laporan lengkap, diagram, dan screenshot ada di [docs/ss/week 13 pada repository backend](https://github.com/Dwiriz12/SIPANTI-BACKEND/tree/main/docs/ss/week%2013).
+
 ## Screenshot
 
 Bukti tampilan tiap tahap ada di `docs/ss/week 6/`, `docs/ss/week 7/`, dan `docs/ss/week 12/`.
